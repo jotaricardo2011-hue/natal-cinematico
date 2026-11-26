@@ -63,6 +63,11 @@ section{padding:80px 0}
 .cena{position:relative;min-height:88vh;min-height:88svh;display:flex;align-items:flex-end;overflow:hidden;isolation:isolate;padding:0}
 .cena img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transform:scale(1.12);transition:transform 2.4s var(--ease-out)}
 .cena.v img{transform:scale(1)}
+/* vídeo da cena: fica por cima da imagem e só aparece quando já está tocando */
+.cena video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:0;transition:opacity .8s var(--ease-out)}
+.cena video.tocando{opacity:1}
+.mover{margin-top:18px;background:rgba(7,11,31,.6);color:var(--ouro2);border:1px solid var(--linha);border-radius:999px;padding:9px 18px;font:800 15px Nunito,sans-serif;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 120ms var(--ease-out)}
+.mover:active{transform:scale(.97)}
 .cena::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,var(--noite) 0%,rgba(7,11,31,0) 22%,rgba(7,11,31,0) 50%,rgba(7,11,31,.85) 80%,var(--noite) 100%)}
 .cena .texto{max-width:620px;margin:0 auto;padding:0 20px 64px;text-align:center}
 .cena .cap{font:700 13px Nunito,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ouro);margin-bottom:10px}
@@ -155,6 +160,10 @@ footer{text-align:center;padding:30px 16px calc(110px + env(safe-area-inset-bott
     -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 68%,transparent 100%);
             mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 68%,transparent 100%)}
   .cena .texto{position:relative;margin-top:-34px;padding-bottom:30px}
+  .cena video{inset:0 0 auto 0;height:auto;aspect-ratio:4/3;z-index:1;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 68%,transparent 100%);
+            mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 68%,transparent 100%)}
+  .cena .texto{z-index:2}
   .app{grid-template-columns:1fr;gap:34px}
   .app h2{text-align:center}
   .passos,.quem{grid-template-columns:1fr}
@@ -164,6 +173,7 @@ footer{text-align:center;padding:30px 16px calc(110px + env(safe-area-inset-bott
   html{scroll-behavior:auto}
   .hero .fundo,.desce::after{animation:none}
   .cena img{transform:none;transition:none}
+  .cena video{transition:none}
   .rev{opacity:1;transform:none;transition:none}
   .fixa{transition:none}
   #brilho{display:none}
@@ -191,6 +201,7 @@ footer{text-align:center;padding:30px 16px calc(110px + env(safe-area-inset-bott
 <!-- 2. A HISTÓRIA -->
 <section class="cena">
   <img src="img/anjo.jpg" alt="O anjo Gabriel, envolto em luz, aparece para Maria" width="1376" height="768" loading="lazy">
+  <video data-src="video/anjo.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
   <div class="texto">
     <div class="cap rev">Capítulo 1 · Nazaré</div>
     <h2 class="rev d1">Um anjo traz a notícia</h2>
@@ -201,6 +212,7 @@ footer{text-align:center;padding:30px 16px calc(110px + env(safe-area-inset-bott
 
 <section class="cena">
   <img src="img/magos.jpg" alt="Três magos em camelos seguem a estrela pelo deserto" width="1376" height="768" loading="lazy">
+  <video data-src="video/magos.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
   <div class="texto">
     <div class="cap rev">Capítulo 2 · O caminho</div>
     <h2 class="rev d1">Uma estrela guia o caminho</h2>
@@ -211,6 +223,7 @@ footer{text-align:center;padding:30px 16px calc(110px + env(safe-area-inset-bott
 
 <section class="cena">
   <img src="img/presepio.jpg" alt="Maria e José olham o menino Jesus na manjedoura" width="1376" height="768" loading="lazy">
+  <video data-src="video/presepio.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
   <div class="texto">
     <div class="cap rev">Capítulo 3 · Belém</div>
     <h2 class="rev d1">Jesus nasceu!</h2>
@@ -345,6 +358,28 @@ const io = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) { e.target.classList.add('v'); io.unobserve(e.target); }
 }), { threshold: .18 });
 document.querySelectorAll('.rev, .cena').forEach(el => io.observe(el));
+
+// Vídeos das cenas: só carregam perto da tela e só tocam enquanto aparecem.
+// Quem pede menos movimento ou economia de dados fica com a imagem parada.
+// Quem pede menos movimento vê um botão e escolhe se quer ver a cena se mexendo.
+const ligar = vid => {
+  if (!vid.src) { vid.src = vid.dataset.src; vid.addEventListener('playing', () => vid.classList.add('tocando'), { once: true }); }
+  vid.play().catch(() => {});
+};
+const cenasVideo = document.querySelectorAll('.cena video');
+if (calmo || (navigator.connection && navigator.connection.saveData)) {
+  cenasVideo.forEach(vid => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mover'; b.textContent = '▶ Ver em movimento';
+    b.onclick = () => { if (vid.paused) { ligar(vid); b.textContent = '❚❚ Pausar'; } else { vid.pause(); b.textContent = '▶ Ver em movimento'; } };
+    vid.closest('.cena').querySelector('.texto').appendChild(b);
+  });
+} else {
+  const vio = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) ligar(e.target); else e.target.pause();
+  }), { rootMargin: '200px 0px' });
+  cenasVideo.forEach(vid => vio.observe(vid));
+}
 
 // Vídeo: começa sem som; o botão liga o som e recomeça do início.
 const v = document.getElementById('demo'), som = document.getElementById('som');
